@@ -1,0 +1,35 @@
+[project]
+name = "clipon-ai"
+version = "0.1.0"
+description = "A tiny, dependency-free Python chatbox for pocket devices: works offline, with optional local model and internet."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Onder Yurtsever" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.5"]
+
+[project.scripts]
+clipon = "clipon.cli:main"
+
+[project.urls]
+Repository = "https://github.com/yurtseveronder-design/clipon-ai"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+clipon = ["sample_notes/*.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
