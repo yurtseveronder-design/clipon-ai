@@ -5,7 +5,8 @@ plug or clip that board into a laptop or phone, open a web page and chat. It wor
 and can optionally use a local model or an online one.
 
 This is a **demonstration project**. It shows how small and dependency-free a chat gadget can be.
-It is not a language model by itself, and the [limits](#limitations-read-these) below matter.
+It is not a language model by itself, it is **not proven on wearables or real boards** (only tested on
+a laptop), and the [limits](#limitations-read-these) below matter.
 
 ## Try it (laptop or any computer with Python 3.10+)
 
