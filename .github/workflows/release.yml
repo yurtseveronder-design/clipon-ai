@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Test before releasing
+        run: go test -race -count=1 ./...
+      - name: Build every platform
+        run: ./scripts/build.sh "${GITHUB_REF_NAME#v}"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "clipon $GITHUB_REF_NAME" \
+            --notes "One file per device type, no installation. See the README for which to pick.
+
+          Checks: tests pass, including with the race detector. The program was run on x86-64 Linux only.
+          The ARM, Mac and Windows files are cross-compiled and have NOT been run on real hardware.
+          The files are unsigned, so macOS and Windows may warn before running them.
+          Verify downloads with SHA256SUMS."

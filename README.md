@@ -1,23 +1,39 @@
 # clipon-ai
 
-A tiny personal chatbox in pure Python (standard library only). Run it on a small pocket board,
-plug or clip that board into a laptop or phone, open a web page and chat. It works fully offline,
-and can optionally use a local model or an online one.
+A tiny personal chatbox in a single file with no dependencies, written in Go. Run it on a small
+pocket board, plug or clip that board into a laptop or phone, open a web page and chat. It works
+fully offline, and can optionally use a local model or an online one.
 
 This is a **demonstration project**. It shows how small and dependency-free a chat gadget can be.
-It is not a language model by itself, it is **not proven on wearables or real boards** (only tested on
-a laptop), and the [limits](#limitations-read-these) below matter.
+It is not a language model by itself, it is **not proven on wearables or real boards** (it has
+only been run on a laptop), and the [limits](#limitations-read-these) below matter.
 
-## Try it (laptop or any computer with Python 3.10+)
+## Download and run
+
+Get the file for your device from the [Releases page](../../releases), make it executable and run it.
+No installation and no other software is needed.
+
+| Your device | File |
+|---|---|
+| Raspberry Pi Zero / Zero W / Pi 1 (`uname -m` shows `armv6l`) | `clipon-linux-armv6` |
+| Raspberry Pi 2, and Pi Zero 2 W or Pi 3 on a 32-bit OS (`armv7l`) | `clipon-linux-armv7` |
+| Raspberry Pi 3/4/5 or other boards on a 64-bit OS (`aarch64`) | `clipon-linux-arm64` |
+| PC or server (`x86_64`) | `clipon-linux-amd64` |
+| Apple silicon Mac | `clipon-macos-arm64` |
+| Windows PC | `clipon-windows-amd64.exe` |
 
 ```bash
-pip install git+https://github.com/yurtseveronder-design/clipon-ai.git
-clipon serve            # then open http://127.0.0.1:8000
-clipon chat             # or chat in the terminal
-clipon doctor           # shows what is available and the size on disk
+chmod +x clipon-linux-arm64
+./clipon-linux-arm64 serve          # then open http://127.0.0.1:8000
+./clipon-linux-arm64 chat           # or chat in the terminal
+./clipon-linux-arm64 doctor         # shows what is available and the size on disk
 ```
 
-No installation is needed to try it from a clone: `PYTHONPATH=src python -m clipon serve`.
+Check your download against `SHA256SUMS` from the same release. The files are **unsigned**, so macOS
+and Windows may warn before running them.
+
+Or build it yourself with Go 1.22 or newer: `go build -o clipon ./cmd/clipon`
+(`scripts/build.sh` builds every platform into `dist/`).
 
 ## The three brains
 
@@ -33,26 +49,25 @@ never chosen automatically, and if it fails you see the error instead of a silen
 
 ```bash
 # teach the offline brain: put .md or .txt files in ./notes, blank line between topics
-clipon serve
+./clipon serve
 
 # use a local model already running on this board
-clipon serve --brain local --model <name>
+./clipon serve --brain local --model <name>
 
 # use a hosted model (any OpenAI-compatible endpoint)
 export CLIPON_API_KEY=...
-clipon serve --brain online --model <name> --online-url https://api.openai.com/v1
+./clipon serve --brain online --model <name> --online-url https://api.openai.com/v1
 ```
 
 Every message passes a small keyword guard before it reaches any brain.
 
 ## Put it on a gadget
 
-The idea is a small board (a Raspberry Pi Zero 2 W or similar, running normal Linux and Python)
-that you plug into another device. Over USB or WiFi it shows up as a network address, and you
-chat in the browser.
+The idea is a small board (a Raspberry Pi Zero 2 W or similar, running normal Linux) that you plug
+into another device. Over USB or WiFi it shows up as a network address, and you chat in the browser.
 
 ```bash
-clipon serve --host 0.0.0.0 --token choose-a-long-random-string
+./clipon serve --host 0.0.0.0 --token choose-a-long-random-string
 # then open http://<board-address>:8000/?token=choose-a-long-random-string
 ```
 
@@ -61,41 +76,51 @@ only on a network you trust.
 
 ## What was measured
 
-Measured on a laptop-class x86-64 Linux machine with Python 3.13, in a clean virtual environment:
+On a laptop-class x86-64 Linux machine (Go 1.24):
 
-- Source size: about 26 KiB, with no third-party dependencies.
-- The running offline server used about 23 MB of memory.
-- 30 automated tests pass, including a real HTTP server, a fake model server, and checks that the
-  API key is sent to the model but never returned to the chat.
+- Program size: 6.4 MiB for the Linux PC build (6.0 to 6.6 MiB for the other platforms). One file.
+- Memory: about 8.5 MB after serving 200 requests with the offline brain.
+- 37 automated tests pass, including with Go's race detector, with a real HTTP server and a fake
+  model server. As a check that the tests can fail, I deliberately broke four things (the token
+  check, the guard, sending the API key, the history limit) and each break was caught.
+- CI builds all six platforms and runs the tests on Go 1.22 and the latest Go.
 
-CI runs the tests on Python 3.10 to 3.13.
+The ARM, Mac and Windows files are **cross-compiled and have not been run**. Only the x86-64 Linux
+build has actually been run.
 
 ## Limitations (read these)
 
-- **Not tested on real hardware.** Everything above was run on a laptop. It should run on any
-  board with Linux and Python 3.10+, but I have not tried one. The memory and speed on a small
+- **Not proven on wearables or real boards.** Everything above was run on a laptop. It should run
+  on any board with the matching file, but I have not tried one. Memory use and speed on a small
   board are unknown.
-- **CPython only.** It uses `http.server`, `urllib` and `ast`. It does **not** run on MicroPython
-  or CircuitPython, and it cannot be installed on a watch OS such as watchOS or Wear OS.
+- **It cannot run on a watch operating system.** Apple Watch (watchOS) and Wear OS only run apps
+  built for them, in Swift or Kotlin. This program is for small Linux boards, PCs and Macs.
+  Microcontrollers without Linux (for example a bare ESP32) are not supported either.
 - **The offline brain is not an AI model.** It is keyword search over your notes plus a few fixed
   rules. It will not reason or hold a conversation. Its answers are only as good as the notes.
-- **A real model needs more than this repo.** The local brain needs a separate model server and a
-  board with enough memory. Small quantised models are typically a few hundred MB to about 1 GB,
+  Its list of ignored common words is English only, though notes in other alphabets work.
+- **A real model needs more than this program.** The local brain needs a separate model server and
+  a board with enough memory. Small quantised models are typically a few hundred MB to about 1 GB,
   but I have not run one with clipon yet, so the speed is unknown.
-- **The guard is weak.** It matches a few obvious phrases. Paraphrases, other languages and encoded
-  text get through. It is a speed bump, not a security boundary.
+- **The guard is weak.** It matches a few obvious phrases. Paraphrases, other languages and
+  look-alike letters get through. It is a speed bump, not a security boundary.
 - **Privacy.** With `--brain online`, your messages are sent to that provider. Offline and local
   modes keep everything on the device.
-- **Memory is short.** Only the last few turns of each chat are kept, in memory, and
-  nothing is saved to disk.
+- **Memory is short.** Only the last few turns of each chat are kept, in memory, and nothing is
+  saved to disk.
 - **No TLS or user accounts.** The only access control is the optional shared token.
+
+## Python reference version
+
+The first version was written in Python and is kept in [`python/`](python/) as a readable
+reference (standard library only, about 26 KiB). It needs Python installed and used more memory
+(about 23 MB), so the Go program is the main one.
 
 ## Development
 
 ```bash
-pip install -e ".[dev]"
-python -m unittest discover -s tests -t .
-ruff check . && ruff format --check .
+go vet ./... && go test -race ./...
+./scripts/build.sh dev
 ```
 
 ## Licence
