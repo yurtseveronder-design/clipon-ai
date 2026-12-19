@@ -60,13 +60,14 @@ class Engine:
             url = online_url or os.environ.get("CLIPON_ONLINE_URL", "https://api.openai.com/v1")
             self.online = HTTPBrain("online", url, model, key)
         self._sessions: OrderedDict[str, deque] = OrderedDict()
-        self._local_checked = 0.0
+        self._local_checked: float | None = None
         self._local_up = False
 
     def _local_available(self) -> bool:
-        if time.monotonic() - self._local_checked > 30:
+        now = time.monotonic()
+        if self._local_checked is None or now - self._local_checked > 30:
             self._local_up = self.local.available()
-            self._local_checked = time.monotonic()
+            self._local_checked = now
         return self._local_up
 
     def _history(self, session: str) -> deque:

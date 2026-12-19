@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from unittest import mock
 
 from clipon import guard
 from clipon.brains import BrainError, HTTPBrain, OfflineBrain, safe_eval
@@ -154,6 +155,12 @@ class EngineTests(unittest.TestCase):
         engine = Engine("auto", local_url=self.url)
         reply = engine.ask("s", "hello")
         self.assertEqual((reply.brain, reply.text), ("local", "from the fake model"))
+
+    def test_local_model_found_on_a_freshly_booted_device(self):
+        # time.monotonic() starts near zero after boot; the first check must still happen.
+        with mock.patch("clipon.engine.time.monotonic", return_value=5.0):
+            engine = Engine("auto", local_url=self.url)
+            self.assertEqual(engine.ask("s", "hello").brain, "local")
 
     def test_local_failure_falls_back_to_offline(self):
         engine = Engine("local", local_url=self.url)
