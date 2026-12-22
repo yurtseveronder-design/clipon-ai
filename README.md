@@ -76,10 +76,10 @@ only on a network you trust.
 
 ## What was measured
 
-On a laptop-class x86-64 Linux machine (Go 1.24):
+On a laptop-class x86-64 Linux machine, using the downloaded release file (built with Go 1.27):
 
-- Program size: 6.4 MiB for the Linux PC build (6.0 to 6.6 MiB for the other platforms). One file.
-- Memory: about 8.5 MB after serving 200 requests with the offline brain.
+- Program size: 7.2 MiB for the Linux PC build (6.7 to 7.4 MiB for the other platforms). One file.
+- Memory: about 9 MB after serving 200 requests with the offline brain.
 - 37 automated tests pass, including with Go's race detector, with a real HTTP server and a fake
   model server. As a check that the tests can fail, I deliberately broke four things (the token
   check, the guard, sending the API key, the history limit) and each break was caught.
